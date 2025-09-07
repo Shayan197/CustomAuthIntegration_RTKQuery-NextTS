@@ -29,10 +29,15 @@ body {
     --color-customBlue: #077eff;
     --color-foreground: var(--foreground);
     --color-background: var(--background);
+    --color-customYellow: #fbd207;
+    --color-customJamni: #5a0982;
 }
 
 @layer components {
     .btn {
         @apply px-4 py-2 bg-foreground text-background rounded-full cursor-pointer;
+    }
+    .homeDropdownStyle {
+        @apply whitespace-nowrap hover:bg-gray-300 p-1 px-4 cursor-pointer;
     }
 }

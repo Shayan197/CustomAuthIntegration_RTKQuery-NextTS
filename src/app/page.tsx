@@ -7,7 +7,7 @@ import { increment, decrement } from '@/store/slices/counterSlice';
 import { RootState } from '@/store/store';
 
 const Home = (): React.JSX.Element => {
-    const count = useSelector((state: RootState) => state.counterReducer);
+    const count = useSelector((state: RootState) => state.counter);
     const dispatch = useDispatch();
     useEffect(() => {
         const savedTheme = localStorage.getItem('theme');

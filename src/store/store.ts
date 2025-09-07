@@ -1,8 +1,15 @@
 import { configureStore } from '@reduxjs/toolkit';
+import { authApi } from '@/services/api/authApi';
 import counterReducer from './slices/counterSlice';
 
 const store = configureStore({
-    reducer: { counterReducer },
+    reducer: {
+        counter: counterReducer,
+        [authApi.reducerPath]: authApi.reducer,
+    },
+    middleware: (getDefaultMiddleware) => {
+        return getDefaultMiddleware().concat(authApi.middleware);
+    },
 });
 
 export default store;
