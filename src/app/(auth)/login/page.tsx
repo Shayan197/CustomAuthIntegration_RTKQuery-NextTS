@@ -41,18 +41,28 @@ const Login = (): React.JSX.Element => {
                 localStorage.removeItem('otpEmail');
                 localStorage.setItem('accessToken', response.data?.accessToken);
                 localStorage.setItem('refreshToken', response.data?.refreshToken);
+                // console.log('Login Success:::::::::::::::::', response);
+
                 setTimeout(() => {
                     router.push('/homepage');
                 }, 2000);
             }
         } catch (error: any) {
-            console.log(error);
+            // console.log('LoginError:::::::::::::::::', error);
+            const message =
+                error.data?.error?.email ||
+                error.data?.error?.password ||
+                error.data?.error?.message ||
+                'Check your Internet Connection';
+            if (message.includes('User is not verified')) {
+                localStorage.setItem('otpEmail', data.email);
+                toast.error(message);
+                setTimeout(() => {
+                    router.push('/otp-verify');
+                }, 2000);
+            }
             setError('root', {
-                message:
-                    error.data?.error?.email ||
-                    error.data?.error?.password ||
-                    error.data?.error?.message ||
-                    'Check your Internet Connection',
+                message,
             });
         }
     };
@@ -90,7 +100,7 @@ const Login = (): React.JSX.Element => {
                 <Redirect
                     text="Forget your password?"
                     linkText="forget password"
-                    linkTo="/forgetpassword"
+                    linkTo="/forget-password"
                 />
             </form>
         </div>

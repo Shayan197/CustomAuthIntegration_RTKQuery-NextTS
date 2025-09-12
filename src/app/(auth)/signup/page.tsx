@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import React from 'react';
 import { useForm, SubmitHandler } from 'react-hook-form';
 import toast from 'react-hot-toast';
+import { useDispatch } from 'react-redux';
 import { z } from 'zod';
 import Button from '@/components/auth/Button';
 import Gender from '@/components/auth/Gender';
@@ -13,6 +14,7 @@ import Input from '@/components/auth/Input';
 import Redirect from '@/components/common/Redirect';
 import RootError from '@/components/common/RootError';
 import { useSignupMutation } from '@/services/api/authApi';
+import { setOTPFlow } from '@/store/slices/otpSlice';
 import { schema } from '@/utils/authValidations.util';
 
 const signupSchema = schema
@@ -34,6 +36,7 @@ type SignupForm = z.infer<typeof signupSchema>;
 const Signup = (): React.JSX.Element => {
     const [signup, { isLoading }] = useSignupMutation();
     const router = useRouter();
+    const dispatch = useDispatch();
 
     const {
         register,
@@ -48,25 +51,21 @@ const Signup = (): React.JSX.Element => {
             if (response) {
                 toast.success(response.message);
                 localStorage.setItem('otpEmail', data.email);
+                dispatch(setOTPFlow('signup'));
                 setTimeout(() => {
                     router.push('/otp-verify');
                 }, 2000);
             }
         } catch (error: any) {
-            toast.error(
+            const message =
                 error.data?.error?.password ||
-                    error.data?.error?.email ||
-                    error.data?.error?.message ||
-                    error.message ||
-                    'Check your Internet Connection',
-            );
+                error.data?.error?.email ||
+                error.data?.error?.message ||
+                error.message ||
+                'Check your Internet Connection';
+            toast.error(message);
             setError('root', {
-                message:
-                    error.data?.error?.password ||
-                    error.data?.error?.email ||
-                    error.data?.error?.message ||
-                    error.message ||
-                    'Check your Internet Connection',
+                message,
             });
         }
     };

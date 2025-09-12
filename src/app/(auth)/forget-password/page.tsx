@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import React from 'react';
 import { useForm, SubmitHandler } from 'react-hook-form';
 import toast from 'react-hot-toast';
+import { useDispatch } from 'react-redux';
 import { z } from 'zod';
 import Button from '@/components/auth/Button';
 import H1 from '@/components/auth/H1';
@@ -12,6 +13,7 @@ import Input from '@/components/auth/Input';
 import Redirect from '@/components/common/Redirect';
 import RootError from '@/components/common/RootError';
 import { useForgetPasswordMutation } from '@/services/api/authApi';
+import { setOTPFlow } from '@/store/slices/otpSlice';
 import { schema } from '@/utils/authValidations.util';
 
 const forgetPasswordSchema = schema.pick({
@@ -29,6 +31,7 @@ const ForgetPassword = (): React.JSX.Element => {
     } = useForm<ForgetPasswordForm>({ resolver: zodResolver(forgetPasswordSchema) });
 
     const router = useRouter();
+    const dispatch = useDispatch();
 
     const [ForgetPassword, { isLoading }] = useForgetPasswordMutation();
 
@@ -38,17 +41,19 @@ const ForgetPassword = (): React.JSX.Element => {
             if (response) {
                 toast.success(response.message);
                 localStorage.setItem('otpEmail', data.email);
+                dispatch(setOTPFlow('forget'));
                 setTimeout(() => {
-                    router.push('/forgetpassword/otp-verify');
+                    router.push('/otp-verify');
                 }, 2000);
                 // console.log('FORGETPASSWORDSUCCESS:::::::::', response);
             }
         } catch (error: any) {
+            const message =
+                error.data?.error?.message ||
+                error.data?.error?.email ||
+                'Check your internet connection';
             setError('root', {
-                message:
-                    error.data?.error?.message ||
-                    error.data?.error?.email ||
-                    'Check your internet connection',
+                message,
             });
         }
     };
@@ -74,8 +79,8 @@ const ForgetPassword = (): React.JSX.Element => {
                 />
                 <Button
                     isSubmitting={isSubmitting || isLoading}
-                    loading="Confirming.."
-                    text="Confirm"
+                    loading="Sending.."
+                    text="Send OTP"
                 />
                 <RootError error={errors.root} />
                 <Redirect text="Instead login with email?" linkText="Login" linkTo="/login" />
