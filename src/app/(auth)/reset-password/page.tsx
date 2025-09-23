@@ -10,7 +10,7 @@ import H1 from '@/components/auth/H1';
 import Icon from '@/components/auth/Icon';
 import Input from '@/components/auth/Input';
 import RootError from '@/components/common/RootError';
-import { useForgetPasswordResetMutation } from '@/services/api/authApi';
+import { useForgetPasswordResetMutation } from '@/redux/services/api/auth/auth';
 import { schema } from '@/utils/authValidations.util';
 
 const resetSchema = schema
@@ -42,7 +42,7 @@ const Reset = () => {
             const response = await ForgetPassword(data).unwrap();
             if (response) {
                 toast.success(response.message);
-                router.push('/homepage');
+                router.push('/login');
             }
         } catch (error: any) {
             setError('root', {

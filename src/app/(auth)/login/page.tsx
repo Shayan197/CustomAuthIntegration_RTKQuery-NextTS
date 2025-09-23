@@ -11,7 +11,9 @@ import Icon from '@/components/auth/Icon';
 import Input from '@/components/auth/Input';
 import Redirect from '@/components/common/Redirect';
 import RootError from '@/components/common/RootError';
-import { useLoginMutation } from '@/services/api/authApi';
+import { login } from '@/redux/features/authSlice';
+import { useAppDispatch } from '@/redux/hooks';
+import { useLoginMutation } from '@/redux/services/api/auth/auth';
 import { schema } from '@/utils/authValidations.util';
 
 const loginSchema = schema.pick({
@@ -23,6 +25,7 @@ type LoginForm = z.infer<typeof loginSchema>;
 
 const Login = (): React.JSX.Element => {
     const router = useRouter();
+    const dispatch = useAppDispatch();
 
     const {
         register,
@@ -41,6 +44,12 @@ const Login = (): React.JSX.Element => {
                 localStorage.removeItem('otpEmail');
                 localStorage.setItem('accessToken', response.data?.accessToken);
                 localStorage.setItem('refreshToken', response.data?.refreshToken);
+                dispatch(
+                    login({
+                        accessToken: response.data?.accessToken,
+                        refreshToken: response.data?.refreshToken,
+                    }),
+                );
                 // console.log('Login Success:::::::::::::::::', response);
 
                 setTimeout(() => {

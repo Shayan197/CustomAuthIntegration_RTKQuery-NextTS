@@ -4,7 +4,6 @@ import { useRouter } from 'next/navigation';
 import React from 'react';
 import { useForm, SubmitHandler } from 'react-hook-form';
 import toast from 'react-hot-toast';
-import { useDispatch } from 'react-redux';
 import { z } from 'zod';
 import Button from '@/components/auth/Button';
 import Gender from '@/components/auth/Gender';
@@ -13,8 +12,9 @@ import Icon from '@/components/auth/Icon';
 import Input from '@/components/auth/Input';
 import Redirect from '@/components/common/Redirect';
 import RootError from '@/components/common/RootError';
-import { useSignupMutation } from '@/services/api/authApi';
-import { setOTPFlow } from '@/store/slices/otpSlice';
+import { setOTPFlow } from '@/redux/features/otpSlice';
+import { useAppDispatch } from '@/redux/hooks';
+import { useSignupMutation } from '@/redux/services/api/auth/auth';
 import { schema } from '@/utils/authValidations.util';
 
 const signupSchema = schema
@@ -36,7 +36,7 @@ type SignupForm = z.infer<typeof signupSchema>;
 const Signup = (): React.JSX.Element => {
     const [signup, { isLoading }] = useSignupMutation();
     const router = useRouter();
-    const dispatch = useDispatch();
+    const dispatch = useAppDispatch();
 
     const {
         register,

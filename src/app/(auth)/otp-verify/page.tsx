@@ -4,19 +4,20 @@ import { useRouter } from 'next/navigation';
 import React, { useRef, useEffect, useState } from 'react';
 import { useForm, SubmitHandler } from 'react-hook-form';
 import toast from 'react-hot-toast';
-import { useSelector } from 'react-redux';
 import { z } from 'zod';
 import Button from '@/components/auth/Button';
 import H1 from '@/components/auth/H1';
 import Icon from '@/components/auth/Icon';
 import OtpInput from '@/components/auth/Otp';
 import RootError from '@/components/common/RootError';
+import { login } from '@/redux/features/authSlice';
+import { useAppSelector, useAppDispatch } from '@/redux/hooks';
 import {
     useOtpResendMutation,
     useOtpVerifyMutation,
     useForgetPasswordOtpVerifyMutation,
-} from '@/services/api/authApi';
-import { RootState } from '@/store/store';
+} from '@/redux/services/api/auth/auth';
+import { RootState } from '@/redux/store';
 import { maskEmail, formatTime } from '@/utils/auth.util';
 import { schema } from '@/utils/authValidations.util';
 
@@ -40,7 +41,8 @@ const OtpVerify = (): React.JSX.Element => {
 
     const router = useRouter();
 
-    const flow = useSelector((state: RootState) => state.otp.flow);
+    const flow = useAppSelector((state: RootState) => state.otp.flow);
+    const dispatch = useAppDispatch();
 
     const inputsRef = useRef<HTMLInputElement[]>([]);
 
@@ -69,7 +71,9 @@ const OtpVerify = (): React.JSX.Element => {
     //always remember email and set it on screen like Abc***23@gmail.com until successed(navigate to next screen)
     useEffect(() => {
         const otpEmail = localStorage.getItem('otpEmail');
-        setNewEmail(maskEmail(otpEmail));
+        if (otpEmail) {
+            setNewEmail(maskEmail(otpEmail));
+        }
     }, []);
 
     //sets value in setTimeLeft eg:(10s or 1hr or 1day) state according to countResendFailed state eg:(setCountFaild = 1,2 or 3)
@@ -97,12 +101,12 @@ const OtpVerify = (): React.JSX.Element => {
 
         return () => clearInterval(interval);
     }, [countResendFailed]);
-
+    //mutations
     const [OtpVerify, { isLoading }] = useOtpVerifyMutation();
     const [otpResend, { isLoading: isOtpResendLoading }] = useOtpResendMutation();
     const [ForgetPassword, { isLoading: isForgetPasswordLoading }] =
         useForgetPasswordOtpVerifyMutation();
-
+    //resend handler
     const handleResend = async () => {
         try {
             const response = await otpResend({ email: localStorage.getItem('otpEmail') }).unwrap();
@@ -116,21 +120,31 @@ const OtpVerify = (): React.JSX.Element => {
             });
         }
     };
-
+    //submit handler
     const submit: SubmitHandler<OtpVerifyForm> = async (data) => {
+        const email = localStorage.getItem('otpEmail');
+        if (!email) {
+            setError('root', { message: 'Email not found. Please restart the process.' });
+            return;
+        }
+        const payload = {
+            otp: Number(data.otp),
+            email,
+        };
         if (flow === 'signup') {
             try {
-                const email = localStorage.getItem('otpEmail');
-                const payload = {
-                    otp: Number(data.otp),
-                    email,
-                };
                 const response = await OtpVerify(payload).unwrap();
                 if (response) {
                     toast.success(response.message);
                     localStorage.removeItem('otpEmail');
                     localStorage.setItem('accessToken', response.data?.accessToken);
                     localStorage.setItem('refreshToken', response.data?.refreshToken);
+                    dispatch(
+                        login({
+                            accessToken: response.data?.accessToken,
+                            refreshToken: response.data?.refreshToken,
+                        }),
+                    );
                     setTimeout(() => {
                         router.push('/homepage');
                     }, 2000);
@@ -147,11 +161,6 @@ const OtpVerify = (): React.JSX.Element => {
             }
         } else if (flow === 'forget') {
             try {
-                const email = localStorage.getItem('otpEmail');
-                const payload = {
-                    otp: Number(data.otp),
-                    email,
-                };
                 const response = await ForgetPassword(payload).unwrap();
                 if (response) {
                     toast.success(response.message);

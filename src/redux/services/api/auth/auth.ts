@@ -1,16 +1,11 @@
-import { createApi } from '@reduxjs/toolkit/query/react';
-import { baseQueryWithReauth } from '@/services/api/baseQuery';
-
-export const authApi = createApi({
-    reducerPath: 'authApi',
-    baseQuery: baseQueryWithReauth,
-    tagTypes: ['UserProfile'],
+import { apiSlice, ResponseType } from '@/redux/services/apiSlice/apiSlice';
+export const authApi = apiSlice.injectEndpoints({
     endpoints: (builder) => ({
         signup: builder.mutation({
-            query: (signupData) => ({
+            query: (credentials) => ({
                 url: '/signup',
                 method: 'POST',
-                body: signupData,
+                body: credentials,
             }),
         }),
 
@@ -38,7 +33,7 @@ export const authApi = createApi({
             }),
         }),
 
-        getMe: builder.query<any, void>({
+        getMe: builder.query<ResponseType, void>({
             query: () => '/me',
             providesTags: ['UserProfile'],
         }),
@@ -83,6 +78,7 @@ export const authApi = createApi({
             }),
         }),
     }),
+    overrideExisting: true,
 });
 
 export const {

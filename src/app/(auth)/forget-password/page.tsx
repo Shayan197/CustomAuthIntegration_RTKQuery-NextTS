@@ -4,7 +4,6 @@ import { useRouter } from 'next/navigation';
 import React from 'react';
 import { useForm, SubmitHandler } from 'react-hook-form';
 import toast from 'react-hot-toast';
-import { useDispatch } from 'react-redux';
 import { z } from 'zod';
 import Button from '@/components/auth/Button';
 import H1 from '@/components/auth/H1';
@@ -12,8 +11,9 @@ import Icon from '@/components/auth/Icon';
 import Input from '@/components/auth/Input';
 import Redirect from '@/components/common/Redirect';
 import RootError from '@/components/common/RootError';
-import { useForgetPasswordMutation } from '@/services/api/authApi';
-import { setOTPFlow } from '@/store/slices/otpSlice';
+import { setOTPFlow } from '@/redux/features/otpSlice';
+import { useAppDispatch } from '@/redux/hooks';
+import { useForgetPasswordMutation } from '@/redux/services//api/auth/auth';
 import { schema } from '@/utils/authValidations.util';
 
 const forgetPasswordSchema = schema.pick({
@@ -31,7 +31,7 @@ const ForgetPassword = (): React.JSX.Element => {
     } = useForm<ForgetPasswordForm>({ resolver: zodResolver(forgetPasswordSchema) });
 
     const router = useRouter();
-    const dispatch = useDispatch();
+    const dispatch = useAppDispatch();
 
     const [ForgetPassword, { isLoading }] = useForgetPasswordMutation();
 

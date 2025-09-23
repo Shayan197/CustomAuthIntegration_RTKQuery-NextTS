@@ -2,17 +2,21 @@
 import { useRouter } from 'next/navigation';
 import React, { useState } from 'react';
 import UserIcon from '@/assets/svg/components/usericon';
-import { useGetMeQuery } from '@/services/api/authApi';
+import { logout } from '@/redux/features/authSlice';
+import { useAppDispatch } from '@/redux/hooks';
+import { useGetMeQuery } from '@/redux/services/api/auth/auth';
 
 const Homepage = (): React.JSX.Element => {
     const [isHide, setHide] = useState(false);
     const router = useRouter();
+    const dispatch = useAppDispatch();
 
     const { data, error, isLoading } = useGetMeQuery();
 
     const handleLogout = () => {
         localStorage.removeItem('accessToken');
         localStorage.removeItem('refreshToken');
+        dispatch(logout());
         router.push('/login');
     };
 

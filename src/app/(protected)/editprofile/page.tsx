@@ -10,7 +10,7 @@ import H1 from '@/components/auth/H1';
 import Icon from '@/components/auth/Icon';
 import Input from '@/components/auth/Input';
 import RootError from '@/components/common/RootError';
-import { useUpdateMeMutation } from '@/services/api/authApi';
+import { useUpdateMeMutation } from '@/redux/services/api/auth/auth';
 import { schema } from '@/utils/authValidations.util';
 
 const editProfileSchema = schema.pick({
