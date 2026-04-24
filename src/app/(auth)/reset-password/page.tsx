@@ -12,6 +12,7 @@ import Input from '@/components/auth/Input';
 import RootError from '@/components/common/RootError';
 import { useForgetPasswordResetMutation } from '@/redux/services/api/auth/auth';
 import { schema } from '@/utils/authValidations.util';
+import { getApiErrorMessage } from '@/utils/getApiErrorMessage';
 
 const resetSchema = schema
     .pick({
@@ -46,12 +47,7 @@ const Reset = () => {
             }
         } catch (error: any) {
             setError('root', {
-                message:
-                    error.data?.error?.email ||
-                    error.data?.error?.newPassword ||
-                    error.data?.error?.confirmPassword ||
-                    error.data?.error?.message ||
-                    'Check your internet Connection',
+                message: getApiErrorMessage(error),
             });
         }
     };

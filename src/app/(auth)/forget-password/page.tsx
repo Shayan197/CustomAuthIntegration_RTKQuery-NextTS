@@ -15,6 +15,7 @@ import { setOTPFlow } from '@/redux/features/otpSlice';
 import { useAppDispatch } from '@/redux/hooks';
 import { useForgetPasswordMutation } from '@/redux/services//api/auth/auth';
 import { schema } from '@/utils/authValidations.util';
+import { getApiErrorMessage } from '@/utils/getApiErrorMessage';
 
 const forgetPasswordSchema = schema.pick({
     email: true,
@@ -48,12 +49,8 @@ const ForgetPassword = (): React.JSX.Element => {
                 // console.log('FORGETPASSWORDSUCCESS:::::::::', response);
             }
         } catch (error: any) {
-            const message =
-                error.data?.error?.message ||
-                error.data?.error?.email ||
-                'Check your internet connection';
             setError('root', {
-                message,
+                message: getApiErrorMessage(error),
             });
         }
     };

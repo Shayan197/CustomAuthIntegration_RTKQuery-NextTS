@@ -11,6 +11,4 @@ const rootReducer = combineReducers({
     api: apiSlice.reducer,
 });
 
-export type RootState = ReturnType<typeof rootReducer>;
-export type AppDispatch = typeof rootReducer;
 export default rootReducer;

@@ -5,6 +5,7 @@ import UserIcon from '@/assets/svg/components/usericon';
 import { logout } from '@/redux/features/authSlice';
 import { useAppDispatch } from '@/redux/hooks';
 import { useGetMeQuery } from '@/redux/services/api/auth/auth';
+import { authApi } from '@/redux/services/api/auth/auth';
 
 const Homepage = (): React.JSX.Element => {
     const [isHide, setHide] = useState(false);
@@ -14,9 +15,11 @@ const Homepage = (): React.JSX.Element => {
     const { data, error, isLoading } = useGetMeQuery();
 
     const handleLogout = () => {
+        dispatch(logout());
+        dispatch(authApi.util.resetApiState());
         localStorage.removeItem('accessToken');
         localStorage.removeItem('refreshToken');
-        dispatch(logout());
+
         router.push('/login');
     };
 

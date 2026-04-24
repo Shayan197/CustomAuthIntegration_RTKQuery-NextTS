@@ -1,18 +1,23 @@
 // app/(protected)/layout.tsx
 'use client';
-import { redirect } from 'next/navigation';
-import React from 'react';
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
 import { useAppSelector } from '@/redux/hooks';
 
 const ProtectedLayout = ({ children }: { children: React.ReactNode }): React.JSX.Element => {
+    const router = useRouter();
     const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
     const isSessionExpired = useAppSelector((state) => state.auth.isSessionExpired);
-    if (isSessionExpired) {
-        redirect('/login?sessionExpired=true');
-    }
-    if (!isAuthenticated) {
-        redirect('/login');
-    }
+    useEffect(() => {
+        if (isSessionExpired) {
+            router.push('/login?sessionExpired=true');
+            return;
+        }
+
+        if (!isAuthenticated) {
+            router.push('/login');
+        }
+    }, [isAuthenticated, isSessionExpired, router]);
 
     return <div className="protected-layout">{children}</div>;
 };

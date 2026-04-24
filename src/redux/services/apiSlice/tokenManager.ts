@@ -1,8 +1,8 @@
 // tokenManager.ts
 import { BaseQueryApi } from '@reduxjs/toolkit/query';
 // import { startRefreshing, stopRefreshing, setAccRefTokens } from '@/redux/features/authSlice';
+import { RootState } from '@/redux';
 import { setAccRefTokens } from '@/redux/features/authSlice';
-import { RootState } from '@/redux/store';
 import getFreshToken from '@/utils/token.util';
 
 // This is a token manager that handles the token refreshing logic.

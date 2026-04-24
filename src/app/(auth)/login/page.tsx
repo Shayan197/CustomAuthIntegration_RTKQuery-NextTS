@@ -15,6 +15,7 @@ import { login } from '@/redux/features/authSlice';
 import { useAppDispatch } from '@/redux/hooks';
 import { useLoginMutation } from '@/redux/services/api/auth/auth';
 import { schema } from '@/utils/authValidations.util';
+import { getApiErrorMessage } from '@/utils/getApiErrorMessage';
 
 const loginSchema = schema.pick({
     email: true,
@@ -58,11 +59,7 @@ const Login = (): React.JSX.Element => {
             }
         } catch (error: any) {
             // console.log('LoginError:::::::::::::::::', error);
-            const message =
-                error.data?.error?.email ||
-                error.data?.error?.password ||
-                error.data?.error?.message ||
-                'Check your Internet Connection';
+            const message = getApiErrorMessage(error);
             if (message.includes('User is not verified')) {
                 localStorage.setItem('otpEmail', data.email);
                 toast.error(message);
@@ -71,7 +68,7 @@ const Login = (): React.JSX.Element => {
                 }, 2000);
             }
             setError('root', {
-                message,
+                message: getApiErrorMessage(error),
             });
         }
     };

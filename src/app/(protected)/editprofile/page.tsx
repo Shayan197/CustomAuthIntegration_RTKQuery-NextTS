@@ -12,6 +12,7 @@ import Input from '@/components/auth/Input';
 import RootError from '@/components/common/RootError';
 import { useUpdateMeMutation } from '@/redux/services/api/auth/auth';
 import { schema } from '@/utils/authValidations.util';
+import { getApiErrorMessage } from '@/utils/getApiErrorMessage';
 
 const editProfileSchema = schema.pick({
     email: true,
@@ -44,7 +45,7 @@ const EditProfile = (): React.JSX.Element => {
             }
         } catch (error: any) {
             setError('root', {
-                message: error.response?.error?.message || 'Check your internet Connection',
+                message: getApiErrorMessage(error),
             });
         }
     };

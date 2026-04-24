@@ -16,6 +16,7 @@ import { setOTPFlow } from '@/redux/features/otpSlice';
 import { useAppDispatch } from '@/redux/hooks';
 import { useSignupMutation } from '@/redux/services/api/auth/auth';
 import { schema } from '@/utils/authValidations.util';
+import { getApiErrorMessage } from '@/utils/getApiErrorMessage';
 
 const signupSchema = schema
     .pick({
@@ -57,15 +58,9 @@ const Signup = (): React.JSX.Element => {
                 }, 2000);
             }
         } catch (error: any) {
-            const message =
-                error.data?.error?.password ||
-                error.data?.error?.email ||
-                error.data?.error?.message ||
-                error.message ||
-                'Check your Internet Connection';
-            toast.error(message);
+            toast.error(getApiErrorMessage(error));
             setError('root', {
-                message,
+                message: getApiErrorMessage(error),
             });
         }
     };

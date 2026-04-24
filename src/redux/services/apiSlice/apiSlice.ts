@@ -5,7 +5,7 @@ import { baseQueryWithReauth } from './baseQuery';
 //                          Types
 // ===========================================================
 export type ResponseType = {
-    data?: any;
+    data?: unknown;
     status: number;
     message?: string;
     success: boolean;

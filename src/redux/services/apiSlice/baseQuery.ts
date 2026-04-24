@@ -5,9 +5,9 @@ import {
     FetchBaseQueryError,
 } from '@reduxjs/toolkit/query/react';
 import { BASE_URL } from '@/constants/config';
+import { RootState } from '@/redux';
 import PUBLIC_ENDPOINTS from '@/redux/services/apiSlice/publishEndpoints';
 import { tokenManager } from '@/redux/services/apiSlice/tokenManager';
-import { RootState } from '@/redux/store';
 import handleResponseTransformation from '@/utils/responseTranformer';
 
 const baseQuery = fetchBaseQuery({

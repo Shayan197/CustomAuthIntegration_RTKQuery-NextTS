@@ -12,6 +12,7 @@ import Input from '@/components/auth/Input';
 import RootError from '@/components/common/RootError';
 import { useUpdatePasswordMutation } from '@/redux/services/api/auth/auth';
 import { schema } from '@/utils/authValidations.util';
+import { getApiErrorMessage } from '@/utils/getApiErrorMessage';
 
 const updatePasswordSchema = schema
     .pick({
@@ -47,10 +48,7 @@ const UpdatedPassword = (): React.JSX.Element => {
             }
         } catch (error: any) {
             setError('root', {
-                message:
-                    error.data?.error?.oldPassword ||
-                    error.data?.error?.message ||
-                    'Check your internet Connection',
+                message: getApiErrorMessage(error),
             });
         }
     };

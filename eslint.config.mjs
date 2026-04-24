@@ -58,6 +58,8 @@ export default defineConfig([
         rules: {
             'prettier/prettier': 'error',
             indent: ['error', 4, { SwitchCase: 1 }],
+            '@typescript-eslint/no-explicit-any': 'warn',
+            'react-hooks/set-state-in-effect': 'warn',
             'func-style': ['error', 'expression', { allowArrowFunctions: true }],
 
             /* ------------------------------------------

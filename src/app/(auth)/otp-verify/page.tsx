@@ -10,6 +10,7 @@ import H1 from '@/components/auth/H1';
 import Icon from '@/components/auth/Icon';
 import OtpInput from '@/components/auth/Otp';
 import RootError from '@/components/common/RootError';
+import { RootState } from '@/redux';
 import { login } from '@/redux/features/authSlice';
 import { useAppSelector, useAppDispatch } from '@/redux/hooks';
 import {
@@ -17,9 +18,9 @@ import {
     useOtpVerifyMutation,
     useForgetPasswordOtpVerifyMutation,
 } from '@/redux/services/api/auth/auth';
-import { RootState } from '@/redux/store';
 import { maskEmail, formatTime } from '@/utils/auth.util';
 import { schema } from '@/utils/authValidations.util';
+import { getApiErrorMessage } from '@/utils/getApiErrorMessage';
 
 const otpVerifySchema = schema.pick({
     otp: true,
@@ -116,7 +117,7 @@ const OtpVerify = (): React.JSX.Element => {
             }
         } catch (error: any) {
             setError('root', {
-                message: error.data?.error?.message || error.data?.error?.email,
+                message: getApiErrorMessage(error),
             });
         }
     };
@@ -150,13 +151,8 @@ const OtpVerify = (): React.JSX.Element => {
                     }, 2000);
                 }
             } catch (error: any) {
-                const message =
-                    error.data?.error?.email ||
-                    error.data?.error?.otp ||
-                    error.data?.error?.message ||
-                    'Check your Internet Connection';
                 setError('root', {
-                    message,
+                    message: getApiErrorMessage(error),
                 });
             }
         } else if (flow === 'forget') {
@@ -170,13 +166,8 @@ const OtpVerify = (): React.JSX.Element => {
                     }, 2000);
                 }
             } catch (error: any) {
-                const message =
-                    error.data?.error?.email ||
-                    error.data?.error?.otp ||
-                    error.data?.error?.message ||
-                    'Check your Internet Connection';
                 setError('root', {
-                    message,
+                    message: getApiErrorMessage(error),
                 });
             }
         }
