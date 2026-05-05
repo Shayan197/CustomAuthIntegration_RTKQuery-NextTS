@@ -4,47 +4,69 @@ import { ThemeProvider } from 'next-themes';
 import { ReactNode, useEffect } from 'react';
 import { Provider } from 'react-redux';
 import { store } from '@/redux';
-import { login } from '@/redux/features/authSlice';
+import { completeAuthBootstrap, login } from '@/redux/features/authSlice';
 import { useAppDispatch } from '@/redux/hooks';
+import { authTokenStorage } from '@/utils/authStorage.util';
+import getFreshToken, { verifyAccessTokenExpiry } from '@/utils/token.util';
 
 type ProvidersProps = {
     children: ReactNode;
 };
 
-// =======================
-// Rehydration Component
-// =======================
-const Rehydration = ({ children }: { children: ReactNode }) => {
+const AuthBootstrap = ({ children }: { children: ReactNode }) => {
     const dispatch = useAppDispatch();
 
     useEffect(() => {
-        try {
-            const accessToken = localStorage.getItem('accessToken');
-            const refreshToken = localStorage.getItem('refreshToken');
+        let isMounted = true;
 
-            if (accessToken && refreshToken) {
-                // ✅ redux ko sync karo localStorage ke saath
-                dispatch(login({ accessToken, refreshToken }));
+        const bootstrapAuth = async () => {
+            const accessToken = authTokenStorage.getAccessToken();
+            const refreshToken = authTokenStorage.getRefreshToken();
+
+            if (accessToken && refreshToken && verifyAccessTokenExpiry(accessToken) > 30) {
+                const tokens = { accessToken, refreshToken };
+                authTokenStorage.setTokens(tokens);
+                dispatch(login(tokens));
+                return;
             }
-        } catch (err) {
-            console.error('Rehydration error:', err);
-        }
+
+            if (!refreshToken) {
+                authTokenStorage.clearTokens();
+                dispatch(completeAuthBootstrap());
+                return;
+            }
+
+            const response = await getFreshToken(refreshToken);
+            if (!isMounted) return;
+
+            if (response.data?.accessToken && response.data.refreshToken) {
+                authTokenStorage.setTokens(response.data);
+                dispatch(login(response.data));
+                return;
+            }
+
+            if (response.error !== 'FETCH_ERROR') {
+                authTokenStorage.clearTokens();
+            }
+
+            dispatch(completeAuthBootstrap());
+        };
+
+        void bootstrapAuth();
+
+        return () => {
+            isMounted = false;
+        };
     }, [dispatch]);
 
     return <>{children}</>;
 };
 
-// =======================
-// Main Providers Wrapper
-// =======================
 const Providers = ({ children }: ProvidersProps) => {
     return (
         <Provider store={store}>
-            {/*attribute="data-theme" ensures next-themes toggles `data-theme` on <html>
-            defaultTheme="dark" ensures first-time users see dark.
-            enableSystem={false} -> do not auto-follow OS. Set true if you want system preference.*/}
-            <ThemeProvider attribute="data-theme" defaultTheme="" enableSystem={false}>
-                <Rehydration>{children}</Rehydration>
+            <ThemeProvider attribute="data-theme" defaultTheme="light" enableSystem={false}>
+                <AuthBootstrap>{children}</AuthBootstrap>
             </ThemeProvider>
         </Provider>
     );

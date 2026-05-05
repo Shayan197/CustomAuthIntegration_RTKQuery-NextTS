@@ -1,7 +1,8 @@
 'use client';
+
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useForm, SubmitHandler } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import { z } from 'zod';
@@ -11,6 +12,7 @@ import Icon from '@/components/auth/Icon';
 import Input from '@/components/auth/Input';
 import RootError from '@/components/common/RootError';
 import { useForgetPasswordResetMutation } from '@/redux/services/api/auth/auth';
+import { authFlowStorage } from '@/utils/authStorage.util';
 import { schema } from '@/utils/authValidations.util';
 import { getApiErrorMessage } from '@/utils/getApiErrorMessage';
 
@@ -26,31 +28,52 @@ const resetSchema = schema
     });
 
 type ResetForm = z.infer<typeof resetSchema>;
-const Reset = () => {
+
+const Reset = (): React.JSX.Element => {
     const {
         register,
         handleSubmit,
         setError,
+        setValue,
         formState: { errors, isSubmitting },
-    } = useForm<ResetForm>({ resolver: zodResolver(resetSchema) });
+    } = useForm<ResetForm>({
+        resolver: zodResolver(resetSchema),
+        defaultValues: {
+            email: '',
+        },
+    });
 
     const router = useRouter();
+    const [resetPassword, { isLoading }] = useForgetPasswordResetMutation();
 
-    const [ForgetPassword, { isLoading }] = useForgetPasswordResetMutation();
+    useEffect(() => {
+        const timer = window.setTimeout(() => {
+            const email = authFlowStorage.getPasswordResetEmail();
+
+            if (!email) {
+                router.replace('/forget-password');
+                return;
+            }
+
+            setValue('email', email, { shouldValidate: true });
+        }, 0);
+
+        return () => window.clearTimeout(timer);
+    }, [router, setValue]);
 
     const submit: SubmitHandler<ResetForm> = async (data) => {
         try {
-            const response = await ForgetPassword(data).unwrap();
-            if (response) {
-                toast.success(response.message);
-                router.push('/login');
-            }
-        } catch (error: any) {
+            const response = await resetPassword(data).unwrap();
+            toast.success(response.message ?? 'Password reset successfully');
+            authFlowStorage.clearPasswordResetEmail();
+            router.replace('/login');
+        } catch (error: unknown) {
             setError('root', {
                 message: getApiErrorMessage(error),
             });
         }
     };
+
     return (
         <div className="font-sans flex justify-center items-center min-h-screen">
             <form
@@ -66,6 +89,8 @@ const Reset = () => {
                     placeholder="Enter email"
                     register={register}
                     error={errors.email?.message}
+                    readOnly
+                    autoComplete="email"
                 />
                 <Input
                     label="New Password"
@@ -74,18 +99,20 @@ const Reset = () => {
                     placeholder="New Password"
                     register={register}
                     error={errors.newPassword?.message}
+                    autoComplete="new-password"
                 />
                 <Input
                     label="Confirm Password"
                     name="confirmPassword"
-                    type="text"
-                    placeholder="Confirm Passeord"
+                    type="password"
+                    placeholder="Confirm Password"
                     register={register}
                     error={errors.confirmPassword?.message}
+                    autoComplete="new-password"
                 />
                 <Button
                     isSubmitting={isSubmitting || isLoading}
-                    loading="Updating.."
+                    loading="Updating..."
                     text="Reset"
                 />
                 <RootError error={errors.root} />

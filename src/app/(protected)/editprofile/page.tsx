@@ -1,7 +1,7 @@
 'use client';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useForm, SubmitHandler } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import { z } from 'zod';
@@ -10,7 +10,7 @@ import H1 from '@/components/auth/H1';
 import Icon from '@/components/auth/Icon';
 import Input from '@/components/auth/Input';
 import RootError from '@/components/common/RootError';
-import { useUpdateMeMutation } from '@/redux/services/api/auth/auth';
+import { useGetMeQuery, useUpdateMeMutation } from '@/redux/services/api/auth/auth';
 import { schema } from '@/utils/authValidations.util';
 import { getApiErrorMessage } from '@/utils/getApiErrorMessage';
 
@@ -27,23 +27,31 @@ const EditProfile = (): React.JSX.Element => {
         register,
         handleSubmit,
         setError,
+        setValue,
         formState: { errors, isSubmitting },
     } = useForm<EditProfileForm>({ resolver: zodResolver(editProfileSchema) });
 
-    const [setUpdate, { isLoading }] = useUpdateMeMutation();
+    const { data: profile, isLoading: isProfileLoading } = useGetMeQuery();
+    const [updateProfile, { isLoading }] = useUpdateMeMutation();
 
     const router = useRouter();
 
+    useEffect(() => {
+        if (!profile?.data) return;
+
+        setValue('email', profile.data.email);
+        setValue('firstName', profile.data.firstName);
+        setValue('lastName', profile.data.lastName);
+    }, [profile, setValue]);
+
     const submit: SubmitHandler<EditProfileForm> = async (data) => {
         try {
-            const response = await setUpdate(data).unwrap();
+            const response = await updateProfile(data).unwrap();
             if (response) {
-                toast.success(response.message);
-                setTimeout(() => {
-                    router.push('/homepage');
-                }, 2000);
+                toast.success(response.message ?? 'Profile updated successfully');
+                router.replace('/homepage');
             }
-        } catch (error: any) {
+        } catch (error: unknown) {
             setError('root', {
                 message: getApiErrorMessage(error),
             });
@@ -64,6 +72,7 @@ const EditProfile = (): React.JSX.Element => {
                     placeholder="Enter Email"
                     register={register}
                     error={errors.email?.message}
+                    autoComplete="email"
                 />
                 <Input
                     label="First Name"
@@ -72,6 +81,7 @@ const EditProfile = (): React.JSX.Element => {
                     placeholder="Enter First Name"
                     register={register}
                     error={errors.firstName?.message}
+                    autoComplete="given-name"
                 />
                 <Input
                     label="Last Name"
@@ -80,8 +90,13 @@ const EditProfile = (): React.JSX.Element => {
                     placeholder="Enter Last Name"
                     register={register}
                     error={errors.lastName?.message}
+                    autoComplete="family-name"
                 />
-                <Button isSubmitting={isSubmitting || isLoading} loading="Updating.." text="Edit" />
+                <Button
+                    isSubmitting={isSubmitting || isLoading || isProfileLoading}
+                    loading="Updating..."
+                    text="Save changes"
+                />
                 <RootError error={errors.root} />
             </form>
         </div>

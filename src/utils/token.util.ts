@@ -1,15 +1,12 @@
-import * as jwtDecode from 'jwt-decode';
+import { jwtDecode } from 'jwt-decode';
 import { BASE_URL } from '@/constants/config';
+import type { AuthTokens } from '@/types/auth';
 
 // ========================================
 //           Types
 // ========================================
-type ResposeDataType = {
-    accessToken: string;
-    refreshToken?: string;
-};
-type ResposeType = {
-    data?: ResposeDataType;
+type TokenResponse = {
+    data?: AuthTokens;
     error?: string;
 };
 
@@ -17,7 +14,7 @@ type ResposeType = {
 //           Functions
 // ========================================
 // This function is used in the token manager to get refresh the token.
-const getFreshToken = async (refreshToken: string): Promise<ResposeType> => {
+const getFreshToken = async (refreshToken: string): Promise<TokenResponse> => {
     try {
         const response = await fetch(`${BASE_URL}/token-refresh`, {
             method: 'POST',
@@ -30,10 +27,20 @@ const getFreshToken = async (refreshToken: string): Promise<ResposeType> => {
         if (!response.ok) {
             return { error: 'TOKEN_EXPIRED' };
         }
-        const data = await response.json();
-        return { data: data.data };
-        // eslint-disable-next-line
-    } catch (error) {
+        const payload = (await response.json()) as { data?: Partial<AuthTokens> };
+        const accessToken = payload.data?.accessToken;
+
+        if (!accessToken) {
+            return { error: 'INVALID_TOKEN_RESPONSE' };
+        }
+
+        return {
+            data: {
+                accessToken,
+                refreshToken: payload.data?.refreshToken ?? refreshToken,
+            },
+        };
+    } catch {
         return { error: 'FETCH_ERROR' };
     }
 };
@@ -41,23 +48,23 @@ const getFreshToken = async (refreshToken: string): Promise<ResposeType> => {
 export default getFreshToken;
 
 // ================================================================
+type JwtPayload = {
+    exp?: number;
+};
+
 // This function gives the time remaining in seconds before the access token expires.
-// This is useful if we login and and the access token is near to expire.
 export const verifyAccessTokenExpiry = (accessToken: string): number => {
     try {
-        const decoded = jwtDecode.jwtDecode(accessToken);
-        if (!decoded.iat) return 0;
+        const decoded = jwtDecode<JwtPayload>(accessToken);
         const currentTime = Math.floor(Date.now() / 1000);
 
         const expiredAt = decoded.exp;
         if (!expiredAt) return 0;
 
         const remainingSeconds = expiredAt - currentTime;
-        const remainingMins = remainingSeconds / 60;
 
-        return Math.max(0, Math.floor(remainingMins));
-        // eslint-disable-next-line
-    } catch (error) {
+        return Math.max(0, Math.floor(remainingSeconds));
+    } catch {
         return 0;
     }
 };

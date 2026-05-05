@@ -13,7 +13,8 @@ import Redirect from '@/components/common/Redirect';
 import RootError from '@/components/common/RootError';
 import { setOTPFlow } from '@/redux/features/otpSlice';
 import { useAppDispatch } from '@/redux/hooks';
-import { useForgetPasswordMutation } from '@/redux/services//api/auth/auth';
+import { useForgetPasswordMutation } from '@/redux/services/api/auth/auth';
+import { authFlowStorage } from '@/utils/authStorage.util';
 import { schema } from '@/utils/authValidations.util';
 import { getApiErrorMessage } from '@/utils/getApiErrorMessage';
 
@@ -40,15 +41,13 @@ const ForgetPassword = (): React.JSX.Element => {
         try {
             const response = await ForgetPassword(data).unwrap();
             if (response) {
-                toast.success(response.message);
-                localStorage.setItem('otpEmail', data.email);
+                toast.success(response.message ?? 'Verification code sent');
+                authFlowStorage.setOtpContext(data.email, 'forget');
+                authFlowStorage.clearPasswordResetEmail();
                 dispatch(setOTPFlow('forget'));
-                setTimeout(() => {
-                    router.push('/otp-verify');
-                }, 2000);
-                // console.log('FORGETPASSWORDSUCCESS:::::::::', response);
+                router.push('/otp-verify');
             }
-        } catch (error: any) {
+        } catch (error: unknown) {
             setError('root', {
                 message: getApiErrorMessage(error),
             });
@@ -60,11 +59,11 @@ const ForgetPassword = (): React.JSX.Element => {
                 onSubmit={handleSubmit(submit)}
                 className="w-8/12 max-w-2xl shadow py-10 px-[clamp(12px,5vw,52px)] bg-white rounded-2xl flex flex-col"
             >
-                <H1 name="Forget Password" />
+                <H1 name="Forgot Password" />
                 <p className="text-center">
-                    Enter you email to get <span className="font-medium">6-digit</span>
+                    Enter your email to get a <span className="font-medium">6-digit</span>
                 </p>
-                <p className="text-center font-medium mb-6">Verificatin Code</p>
+                <p className="text-center font-medium mb-6">verification code</p>
                 <Icon />
                 <Input
                     label="Enter your email"
@@ -73,6 +72,7 @@ const ForgetPassword = (): React.JSX.Element => {
                     placeholder="Enter Email"
                     register={register}
                     error={errors.email?.message}
+                    autoComplete="email"
                 />
                 <Button
                     isSubmitting={isSubmitting || isLoading}

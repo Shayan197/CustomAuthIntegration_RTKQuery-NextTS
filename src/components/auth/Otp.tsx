@@ -12,12 +12,14 @@ const OtpInput = ({ value, idx, handleChange, inputsRef, error }: OtpInputProps)
     <input
         value={value}
         maxLength={1}
+        inputMode="numeric"
+        pattern="[0-9]*"
+        autoComplete={idx === 0 ? 'one-time-code' : 'off'}
         ref={(el) => {
             if (el) inputsRef.current[idx] = el;
         }}
         onChange={(e) => handleChange(e.target.value, idx)}
         onKeyDown={(e) => {
-            // backspace → previous input pe focus
             if (e.key === 'Backspace' && !value && idx > 0) {
                 inputsRef.current[idx - 1]?.focus();
             }

@@ -1,74 +1,86 @@
 'use client';
+
 import { useRouter } from 'next/navigation';
 import React, { useState } from 'react';
 import UserIcon from '@/assets/svg/components/usericon';
 import { logout } from '@/redux/features/authSlice';
 import { useAppDispatch } from '@/redux/hooks';
-import { useGetMeQuery } from '@/redux/services/api/auth/auth';
-import { authApi } from '@/redux/services/api/auth/auth';
+import { authApi, useGetMeQuery } from '@/redux/services/api/auth/auth';
+import { authFlowStorage, authTokenStorage } from '@/utils/authStorage.util';
+import { getApiErrorMessage } from '@/utils/getApiErrorMessage';
 
 const Homepage = (): React.JSX.Element => {
-    const [isHide, setHide] = useState(false);
+    const [isMenuOpen, setMenuOpen] = useState(false);
     const router = useRouter();
     const dispatch = useAppDispatch();
 
     const { data, error, isLoading } = useGetMeQuery();
+    const user = data?.data;
 
     const handleLogout = () => {
         dispatch(logout());
         dispatch(authApi.util.resetApiState());
-        localStorage.removeItem('accessToken');
-        localStorage.removeItem('refreshToken');
+        authTokenStorage.clearTokens();
+        authFlowStorage.clearOtpContext();
+        authFlowStorage.clearPasswordResetEmail();
 
-        router.push('/login');
+        router.replace('/login');
     };
 
     return (
         <div className="font-sans h-screen flex flex-col">
             <div className="fixed right-10 top-10">
-                <div
-                    onClick={() => setHide((prev) => !prev)}
+                <button
+                    type="button"
+                    aria-label="Open profile menu"
+                    onClick={() => setMenuOpen((prev) => !prev)}
                     className="cursor-pointer border rounded-full p-2 animate-pulse"
                 >
                     <UserIcon size={24} />
-                </div>
-                {isHide && (
-                    <div className={`absolute right-5 bg-gray-200 rounded-lg py-4 mt-2`}>
-                        <p
+                </button>
+                {isMenuOpen && (
+                    <div className="absolute right-5 bg-gray-200 rounded-lg py-4 mt-2">
+                        <button
+                            type="button"
                             onClick={() => router.push('/editprofile')}
-                            className="homeDropdownStyle"
+                            className="homeDropdownStyle block w-full text-left"
                         >
                             Settings
-                        </p>
-                        <p
+                        </button>
+                        <button
+                            type="button"
                             onClick={() => router.push('/updatepassword')}
-                            className="homeDropdownStyle"
+                            className="homeDropdownStyle block w-full text-left"
                         >
                             Update Password
-                        </p>
-                        <p onClick={handleLogout} className="homeDropdownStyle text-red-400">
+                        </button>
+                        <button
+                            type="button"
+                            onClick={handleLogout}
+                            className="homeDropdownStyle block w-full text-left text-red-500"
+                        >
                             Logout
-                        </p>
+                        </button>
                     </div>
                 )}
             </div>
             <h1 className="text-center text-3xl font-semibold mt-2">
-                WELCOME {`${data?.data?.firstName ?? ''} ${data?.data?.lastName ?? ''}`}
+                Welcome {`${user?.firstName ?? ''} ${user?.lastName ?? ''}`}
             </h1>
             {error ? (
-                <div className="text-center text-4xl">There is an Error</div>
+                <div className="text-center text-2xl mt-12">{getApiErrorMessage(error)}</div>
             ) : isLoading ? (
                 <div className="text-center text-4xl">Loading...</div>
-            ) : data ? (
+            ) : user ? (
                 <div className="flex-1 flex flex-col justify-center items-center">
-                    <p>Status : {data.data?.isActive ? 'isActive' : 'not Active'}</p>
-                    <p>First Name : {data.data?.firstName}</p>
-                    <p>Last Name : {data.data?.lastName}</p>
-                    <p>User Email : {data.data?.email}</p>
-                    <p>User ID : {data.data?.id}</p>
-                    <p>Gender : {data.data?.gender}</p>
-                    <p>Created At : {data.data?.createdAt}</p>
-                    <p>Updated At : {data.data?.updatedAt}</p>
+                    <p>Status: {user.isActive ? 'Active' : 'Inactive'}</p>
+                    <p>First Name: {user.firstName}</p>
+                    <p>Last Name: {user.lastName}</p>
+                    <p>User Email: {user.email}</p>
+                    <p>User ID: {user.id}</p>
+                    <p>Gender: {user.gender}</p>
+                    <p>Created At: {user.createdAt}</p>
+                    <p>Updated At: {user.updatedAt}</p>
                 </div>
             ) : null}
         </div>

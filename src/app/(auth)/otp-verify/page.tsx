@@ -1,7 +1,8 @@
 'use client';
+
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm, SubmitHandler } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import { z } from 'zod';
@@ -12,15 +13,22 @@ import OtpInput from '@/components/auth/Otp';
 import RootError from '@/components/common/RootError';
 import { RootState } from '@/redux';
 import { login } from '@/redux/features/authSlice';
+import { clearOTPFlow } from '@/redux/features/otpSlice';
 import { useAppSelector, useAppDispatch } from '@/redux/hooks';
 import {
+    useForgetPasswordMutation,
+    useForgetPasswordOtpVerifyMutation,
     useOtpResendMutation,
     useOtpVerifyMutation,
-    useForgetPasswordOtpVerifyMutation,
 } from '@/redux/services/api/auth/auth';
+import type { OtpFlow } from '@/types/auth';
 import { maskEmail, formatTime } from '@/utils/auth.util';
+import { authFlowStorage, authTokenStorage } from '@/utils/authStorage.util';
 import { schema } from '@/utils/authValidations.util';
 import { getApiErrorMessage } from '@/utils/getApiErrorMessage';
+
+const OTP_LENGTH = 6;
+const MAX_RESEND_ATTEMPTS = 3;
 
 const otpVerifySchema = schema.pick({
     otp: true,
@@ -28,23 +36,27 @@ const otpVerifySchema = schema.pick({
 
 type OtpVerifyForm = z.infer<typeof otpVerifySchema>;
 
+type OtpContext = {
+    email: string;
+    flow: OtpFlow;
+};
+
+const getResendCooldown = (attempt: number) => {
+    if (attempt === 1) return 10;
+    if (attempt === 2) return 60 * 60;
+    return 24 * 60 * 60;
+};
+
 const OtpVerify = (): React.JSX.Element => {
-    //otp array
-    const [otp, setOtp] = React.useState(['', '', '', '', '', '']);
-    //Mask origional email like this Abc***23@gmail.com
-    const [newEmail, setNewEmail] = useState<string>('');
-    // Counts how many time resend button is clicked then decides time for disabling Resend Button
-    const [countResendFailed, setCountResendFailed] = useState<number>(0);
-    // Make Resend button enable or disable according to time
-    const [canResend, setCanResend] = useState(true);
-    // Time (in seconds) left before the resend button becomes active again.
+    const [otp, setOtp] = useState(Array<string>(OTP_LENGTH).fill(''));
+    const [otpContext, setOtpContext] = useState<OtpContext | null>(null);
+    const [resendAttempts, setResendAttempts] = useState(0);
     const [timeLeft, setTimeLeft] = useState(0);
 
     const router = useRouter();
-
-    const flow = useAppSelector((state: RootState) => state.otp.flow);
+    const fallbackFlow = useAppSelector((state: RootState) => state.otp.flow);
+    const fallbackFlowRef = useRef(fallbackFlow);
     const dispatch = useAppDispatch();
-
     const inputsRef = useRef<HTMLInputElement[]>([]);
 
     const {
@@ -57,121 +69,138 @@ const OtpVerify = (): React.JSX.Element => {
         resolver: zodResolver(otpVerifySchema),
     });
 
-    const handleChange = (value: string, idx: number) => {
-        const newOtp = [...otp];
-        newOtp[idx] = value.slice(-1); //here setValue useEffect call
-        setOtp(newOtp);
-        if (value && idx < 5) inputsRef.current[idx + 1]?.focus();
-    };
+    const [verifySignupOtp, { isLoading: isVerifySignupLoading }] = useOtpVerifyMutation();
+    const [resendSignupOtp, { isLoading: isSignupResendLoading }] = useOtpResendMutation();
+    const [requestPasswordOtp, { isLoading: isPasswordResendLoading }] =
+        useForgetPasswordMutation();
+    const [verifyPasswordOtp, { isLoading: isVerifyPasswordLoading }] =
+        useForgetPasswordOtpVerifyMutation();
 
-    // keep hidden input updated and joins otp(Array) state value eg:["1","2","3",..] -> ["123.."]
+    const isResending = isSignupResendLoading || isPasswordResendLoading;
+    const isVerifying = isVerifySignupLoading || isVerifyPasswordLoading;
+    const canResend = timeLeft === 0 && resendAttempts < MAX_RESEND_ATTEMPTS;
+    const maskedEmail = useMemo(() => maskEmail(otpContext?.email ?? ''), [otpContext?.email]);
+
     useEffect(() => {
-        setValue('otp', otp.join(''));
+        const timer = window.setTimeout(() => {
+            const email = authFlowStorage.getOtpEmail();
+            const activeFlow = authFlowStorage.getOtpFlow() ?? fallbackFlowRef.current;
+
+            if (!email || !activeFlow) {
+                router.replace('/login');
+                return;
+            }
+
+            setOtpContext({ email, flow: activeFlow });
+        }, 0);
+
+        return () => window.clearTimeout(timer);
+    }, [router]);
+
+    useEffect(() => {
+        setValue('otp', otp.join(''), { shouldValidate: otp.every(Boolean) });
     }, [otp, setValue]);
 
-    //always remember email and set it on screen like Abc***23@gmail.com until successed(navigate to next screen)
     useEffect(() => {
-        const otpEmail = localStorage.getItem('otpEmail');
-        if (otpEmail) {
-            setNewEmail(maskEmail(otpEmail));
-        }
-    }, []);
+        if (timeLeft === 0) return undefined;
 
-    //sets value in setTimeLeft eg:(10s or 1hr or 1day) state according to countResendFailed state eg:(setCountFaild = 1,2 or 3)
-    useEffect(() => {
-        if (countResendFailed === 0) return;
-
-        let duration = 0;
-        if (countResendFailed === 1) duration = 10;
-        else if (countResendFailed === 2) duration = 60 * 60;
-        else if (countResendFailed >= 3) duration = 24 * 60 * 60;
-
-        setCanResend(false); //Disable resend button
-        setTimeLeft(duration);
-
-        const interval = setInterval(() => {
-            setTimeLeft((prev) => {
-                if (prev <= 1) {
-                    clearInterval(interval);
-                    setCanResend(true); //Enable resend button
-                    return 0;
-                }
-                return prev - 1;
-            });
+        const interval = window.setInterval(() => {
+            setTimeLeft((prev) => Math.max(prev - 1, 0));
         }, 1000);
 
-        return () => clearInterval(interval);
-    }, [countResendFailed]);
-    //mutations
-    const [OtpVerify, { isLoading }] = useOtpVerifyMutation();
-    const [otpResend, { isLoading: isOtpResendLoading }] = useOtpResendMutation();
-    const [ForgetPassword, { isLoading: isForgetPasswordLoading }] =
-        useForgetPasswordOtpVerifyMutation();
-    //resend handler
+        return () => window.clearInterval(interval);
+    }, [timeLeft]);
+
+    const handleChange = (value: string, idx: number) => {
+        const digit = value.replace(/\D/g, '').slice(-1);
+        const nextOtp = [...otp];
+        nextOtp[idx] = digit;
+        setOtp(nextOtp);
+
+        if (digit && idx < OTP_LENGTH - 1) {
+            inputsRef.current[idx + 1]?.focus();
+        }
+    };
+
     const handleResend = async () => {
+        if (!otpContext || !canResend) return;
+
         try {
-            const response = await otpResend({ email: localStorage.getItem('otpEmail') }).unwrap();
-            if (response) {
-                toast.success('otp resent sccessfully');
-                setCountResendFailed((prev) => prev + 1);
-            }
-        } catch (error: any) {
+            const response =
+                otpContext.flow === 'forget'
+                    ? await requestPasswordOtp({ email: otpContext.email }).unwrap()
+                    : await resendSignupOtp({ email: otpContext.email }).unwrap();
+
+            toast.success(response.message ?? 'Verification code sent');
+            const nextAttempt = resendAttempts + 1;
+            setResendAttempts(nextAttempt);
+            setTimeLeft(getResendCooldown(nextAttempt));
+        } catch (error: unknown) {
             setError('root', {
                 message: getApiErrorMessage(error),
             });
         }
     };
-    //submit handler
+
     const submit: SubmitHandler<OtpVerifyForm> = async (data) => {
-        const email = localStorage.getItem('otpEmail');
-        if (!email) {
+        if (!otpContext) {
             setError('root', { message: 'Email not found. Please restart the process.' });
             return;
         }
+
         const payload = {
             otp: Number(data.otp),
-            email,
+            email: otpContext.email,
         };
-        if (flow === 'signup') {
+
+        if (otpContext.flow === 'signup') {
             try {
-                const response = await OtpVerify(payload).unwrap();
-                if (response) {
-                    toast.success(response.message);
-                    localStorage.removeItem('otpEmail');
-                    localStorage.setItem('accessToken', response.data?.accessToken);
-                    localStorage.setItem('refreshToken', response.data?.refreshToken);
-                    dispatch(
-                        login({
-                            accessToken: response.data?.accessToken,
-                            refreshToken: response.data?.refreshToken,
-                        }),
-                    );
-                    setTimeout(() => {
-                        router.push('/homepage');
-                    }, 2000);
+                const response = await verifySignupOtp(payload).unwrap();
+                const tokens = response.data;
+
+                if (!tokens?.accessToken || !tokens.refreshToken) {
+                    setError('root', {
+                        message: 'Verification succeeded, but login tokens were missing.',
+                    });
+                    return;
                 }
-            } catch (error: any) {
+
+                toast.success(response.message ?? 'Account verified successfully');
+                authFlowStorage.clearOtpContext();
+                authTokenStorage.setTokens(tokens);
+                dispatch(clearOTPFlow());
+                dispatch(login(tokens));
+                router.replace('/homepage');
+            } catch (error: unknown) {
                 setError('root', {
                     message: getApiErrorMessage(error),
                 });
             }
-        } else if (flow === 'forget') {
-            try {
-                const response = await ForgetPassword(payload).unwrap();
-                if (response) {
-                    toast.success(response.message);
-                    localStorage.removeItem('otpEmail');
-                    setTimeout(() => {
-                        router.push('/reset-password');
-                    }, 2000);
-                }
-            } catch (error: any) {
-                setError('root', {
-                    message: getApiErrorMessage(error),
-                });
-            }
+            return;
+        }
+
+        try {
+            const response = await verifyPasswordOtp(payload).unwrap();
+
+            toast.success(response.message ?? 'OTP verified successfully');
+            authFlowStorage.setPasswordResetEmail(otpContext.email);
+            authFlowStorage.clearOtpContext();
+            dispatch(clearOTPFlow());
+            router.push('/reset-password');
+        } catch (error: unknown) {
+            setError('root', {
+                message: getApiErrorMessage(error),
+            });
         }
     };
+
+    if (!otpContext) {
+        return (
+            <div className="font-sans flex justify-center items-center bg-gray-100 min-h-screen">
+                <p>Loading...</p>
+            </div>
+        );
+    }
 
     return (
         <div className="font-sans flex justify-center items-center bg-gray-100 min-h-screen">
@@ -180,8 +209,8 @@ const OtpVerify = (): React.JSX.Element => {
                 className="w-8/12 max-w-2xl shadow py-10 px-[clamp(12px,5vw,52px)] bg-white rounded-2xl flex flex-col"
             >
                 <H1 name="OTP Verification" />
-                <p className="text-center">Enter 6 digit otp we have just sent to</p>
-                <p className="text-center font-semibold mb-6">{newEmail}</p>
+                <p className="text-center">Enter the 6-digit code sent to</p>
+                <p className="text-center font-semibold mb-6">{maskedEmail}</p>
                 <Icon />
                 <div className="flex gap-4 justify-center">
                     {otp.map((digit, idx) => (
@@ -196,16 +225,15 @@ const OtpVerify = (): React.JSX.Element => {
                     ))}
                 </div>
 
-                {/* hidden input for RHF */}
                 <input type="hidden" {...register('otp')} />
                 <p className="text-center mt-6">
                     Didn&apos;t receive code?{' '}
                     <button
                         type="button"
-                        disabled={!canResend || isOtpResendLoading || countResendFailed >= 3}
+                        disabled={!canResend || isResending}
                         onClick={handleResend}
                         className={
-                            !canResend || isOtpResendLoading || countResendFailed >= 3
+                            !canResend || isResending
                                 ? 'text-customJamni/50 font-semibold underline'
                                 : 'text-customJamni font-semibold cursor-pointer underline'
                         }
@@ -219,10 +247,8 @@ const OtpVerify = (): React.JSX.Element => {
                     )}
                 </div>
                 <Button
-                    isSubmitting={
-                        isSubmitting || isLoading || isOtpResendLoading || isForgetPasswordLoading
-                    }
-                    loading={isOtpResendLoading ? 'Confirm' : 'Confirming...'}
+                    isSubmitting={isSubmitting || isVerifying || isResending}
+                    loading={isResending ? 'Sending...' : 'Confirming...'}
                     text="Confirm"
                 />
                 <RootError error={errors.root} />

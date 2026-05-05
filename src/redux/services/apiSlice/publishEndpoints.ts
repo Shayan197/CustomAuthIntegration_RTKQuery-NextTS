@@ -7,10 +7,11 @@
 const PUBLIC_ENDPOINTS = [
     'login',
     'signup',
-    'otp-verify',
-    'otp-resend',
-    'password/forgot',
-    'password/reset',
+    'otpVerify',
+    'otpResend',
+    'forgetPassword',
+    'forgetPasswordOtpVerify',
+    'forgetPasswordReset',
 ];
 
 export default PUBLIC_ENDPOINTS;

@@ -1,13 +1,19 @@
 import React from 'react';
+import type { FieldValues, Path, UseFormRegister } from 'react-hook-form';
 
-type GenderProps = {
+type GenderProps<T extends FieldValues> = {
     label: string;
-    name: string;
-    register: any;
+    name: Path<T>;
+    register: UseFormRegister<T>;
     error?: string;
 };
 
-const Gender = ({ label, name, register, error }: GenderProps): React.JSX.Element => {
+const Gender = <T extends FieldValues>({
+    label,
+    name,
+    register,
+    error,
+}: GenderProps<T>): React.JSX.Element => {
     return (
         <div className="flex flex-col gap-1 mb-4 relative">
             <label className="font-medium">{label}</label>

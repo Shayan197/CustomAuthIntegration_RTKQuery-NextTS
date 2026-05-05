@@ -15,6 +15,7 @@ import RootError from '@/components/common/RootError';
 import { setOTPFlow } from '@/redux/features/otpSlice';
 import { useAppDispatch } from '@/redux/hooks';
 import { useSignupMutation } from '@/redux/services/api/auth/auth';
+import { authFlowStorage } from '@/utils/authStorage.util';
 import { schema } from '@/utils/authValidations.util';
 import { getApiErrorMessage } from '@/utils/getApiErrorMessage';
 
@@ -50,14 +51,12 @@ const Signup = (): React.JSX.Element => {
         try {
             const response = await signup(data).unwrap();
             if (response) {
-                toast.success(response.message);
-                localStorage.setItem('otpEmail', data.email);
+                toast.success(response.message ?? 'Signup successful');
+                authFlowStorage.setOtpContext(data.email, 'signup');
                 dispatch(setOTPFlow('signup'));
-                setTimeout(() => {
-                    router.push('/otp-verify');
-                }, 2000);
+                router.push('/otp-verify');
             }
-        } catch (error: any) {
+        } catch (error: unknown) {
             toast.error(getApiErrorMessage(error));
             setError('root', {
                 message: getApiErrorMessage(error),
@@ -80,6 +79,7 @@ const Signup = (): React.JSX.Element => {
                     placeholder="First Name"
                     register={register}
                     error={errors.firstName?.message}
+                    autoComplete="given-name"
                 />
                 <Input
                     label="Last Name"
@@ -88,6 +88,7 @@ const Signup = (): React.JSX.Element => {
                     placeholder="Last Name"
                     register={register}
                     error={errors.lastName?.message}
+                    autoComplete="family-name"
                 />
                 <Gender
                     label="Gender"
@@ -102,6 +103,7 @@ const Signup = (): React.JSX.Element => {
                     placeholder="Enter Email"
                     register={register}
                     error={errors.email?.message}
+                    autoComplete="email"
                 />
                 <Input
                     label="Password"
@@ -110,6 +112,7 @@ const Signup = (): React.JSX.Element => {
                     placeholder="Enter Password"
                     register={register}
                     error={errors.password?.message}
+                    autoComplete="new-password"
                 />
                 <Input
                     label="Confirm Password"
@@ -118,11 +121,12 @@ const Signup = (): React.JSX.Element => {
                     placeholder="Confirm Password"
                     register={register}
                     error={errors.confirmPassword?.message}
+                    autoComplete="new-password"
                 />
                 <Button
                     isSubmitting={isSubmitting || isLoading}
                     loading="Registering..."
-                    text="Regisrer me"
+                    text="Create account"
                 />
                 <RootError error={errors.root} />
                 <Redirect text="Have an account ?" linkText="Login" linkTo="/login" />

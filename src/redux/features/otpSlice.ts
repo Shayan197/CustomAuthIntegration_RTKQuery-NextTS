@@ -1,9 +1,8 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
-
-type OTPFlow = 'login' | 'signup' | 'forget' | null;
+import type { OtpFlow } from '@/types/auth';
 
 interface OtpState {
-    flow: OTPFlow;
+    flow: OtpFlow | null;
 }
 
 const initialState: OtpState = {
@@ -14,7 +13,7 @@ const otpSlice = createSlice({
     name: 'otp',
     initialState,
     reducers: {
-        setOTPFlow: (state, action: PayloadAction<OTPFlow>) => {
+        setOTPFlow: (state, action: PayloadAction<OtpFlow>) => {
             state.flow = action.payload;
         },
         clearOTPFlow: (state) => {

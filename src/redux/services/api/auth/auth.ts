@@ -1,7 +1,23 @@
 import { apiSlice, ResponseType } from '@/redux/services/apiSlice/apiSlice';
+import type {
+    AuthTokens,
+    EmailRequest,
+    LoginRequest,
+    OtpVerifyRequest,
+    ResetPasswordRequest,
+    SignupRequest,
+    UpdatePasswordRequest,
+    UpdateProfileRequest,
+    UserProfile,
+} from '@/types/auth';
+
+type MessageResponse = ResponseType<null>;
+type AuthResponse = ResponseType<AuthTokens>;
+type UserProfileResponse = ResponseType<UserProfile>;
+
 export const authApi = apiSlice.injectEndpoints({
     endpoints: (builder) => ({
-        signup: builder.mutation({
+        signup: builder.mutation<MessageResponse, SignupRequest>({
             query: (credentials) => ({
                 url: '/signup',
                 method: 'POST',
@@ -9,7 +25,7 @@ export const authApi = apiSlice.injectEndpoints({
             }),
         }),
 
-        otpVerify: builder.mutation({
+        otpVerify: builder.mutation<AuthResponse, OtpVerifyRequest>({
             query: ({ otp, email }) => ({
                 url: '/otp-verify',
                 method: 'POST',
@@ -17,7 +33,7 @@ export const authApi = apiSlice.injectEndpoints({
             }),
         }),
 
-        otpResend: builder.mutation({
+        otpResend: builder.mutation<MessageResponse, EmailRequest>({
             query: ({ email }) => ({
                 url: '/otp-resend',
                 method: 'POST',
@@ -25,7 +41,7 @@ export const authApi = apiSlice.injectEndpoints({
             }),
         }),
 
-        login: builder.mutation({
+        login: builder.mutation<AuthResponse, LoginRequest>({
             query: (credentials) => ({
                 url: '/login',
                 method: 'POST',
@@ -33,12 +49,12 @@ export const authApi = apiSlice.injectEndpoints({
             }),
         }),
 
-        getMe: builder.query<ResponseType, void>({
+        getMe: builder.query<UserProfileResponse, void>({
             query: () => '/me',
             providesTags: ['UserProfile'],
         }),
 
-        updateMe: builder.mutation({
+        updateMe: builder.mutation<UserProfileResponse, UpdateProfileRequest>({
             query: (updateData) => ({
                 url: '/me',
                 method: 'PATCH',
@@ -47,7 +63,7 @@ export const authApi = apiSlice.injectEndpoints({
             invalidatesTags: ['UserProfile'],
         }),
 
-        updatePassword: builder.mutation({
+        updatePassword: builder.mutation<MessageResponse, UpdatePasswordRequest>({
             query: (passwordData) => ({
                 url: '/password/update',
                 method: 'POST',
@@ -55,7 +71,7 @@ export const authApi = apiSlice.injectEndpoints({
             }),
         }),
 
-        forgetPassword: builder.mutation({
+        forgetPassword: builder.mutation<MessageResponse, EmailRequest>({
             query: ({ email }) => ({
                 url: '/password/forgot',
                 method: 'POST',
@@ -63,14 +79,14 @@ export const authApi = apiSlice.injectEndpoints({
             }),
         }),
 
-        forgetPasswordOtpVerify: builder.mutation({
+        forgetPasswordOtpVerify: builder.mutation<MessageResponse, OtpVerifyRequest>({
             query: ({ email, otp }) => ({
                 url: '/password/otp-verify',
                 method: 'POST',
                 body: { email, otp },
             }),
         }),
-        forgetPasswordReset: builder.mutation({
+        forgetPasswordReset: builder.mutation<MessageResponse, ResetPasswordRequest>({
             query: (passwordData) => ({
                 url: '/password/reset',
                 method: 'POST',

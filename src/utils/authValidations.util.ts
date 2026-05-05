@@ -18,7 +18,9 @@ export const schema = z.object({
     email: z
         .string()
         .nonempty('Email is required')
-        .regex(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/, 'invalid email formet'),
+        .trim()
+        .toLowerCase()
+        .regex(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/, 'Invalid email format'),
 
     gender: z.enum(['male', 'female', 'other']).refine((val) => !!val, {
         message: 'Gender is required',
@@ -31,14 +33,14 @@ export const schema = z.object({
 
     password: z
         .string()
-        .nonempty('Password must be required')
-        .min(6, 'New Password must be at least 6 characters long')
+        .nonempty('Password is required')
+        .min(6, 'Password must be at least 6 characters long')
         .max(20, 'Password must not exceed 20 characters')
         .regex(
             /^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[@$!%*?&#]).+$/,
             'Password must include uppercase, lowercase, number, and special character',
         ),
-    oldPassword: z.string().nonempty('Password must be required'),
+    oldPassword: z.string().nonempty('Current password is required'),
 
     newPassword: z
         .string()

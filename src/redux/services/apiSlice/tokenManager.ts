@@ -1,8 +1,8 @@
 // tokenManager.ts
 import { BaseQueryApi } from '@reduxjs/toolkit/query';
-// import { startRefreshing, stopRefreshing, setAccRefTokens } from '@/redux/features/authSlice';
 import { RootState } from '@/redux';
-import { setAccRefTokens } from '@/redux/features/authSlice';
+import { expireSession, setAccRefTokens } from '@/redux/features/authSlice';
+import { authTokenStorage } from '@/utils/authStorage.util';
 import getFreshToken from '@/utils/token.util';
 
 // This is a token manager that handles the token refreshing logic.
@@ -19,38 +19,47 @@ export const tokenManager = {
             refreshPromise = (async () => {
                 try {
                     const state = api.getState() as RootState;
-                    const _refreshToken = state.auth.refreshToken;
-                    if (!_refreshToken) throw new Error('No refresh token');
+                    const currentRefreshToken =
+                        state.auth.refreshToken ?? authTokenStorage.getRefreshToken();
 
-                    const response = await getFreshToken(_refreshToken);
+                    if (!currentRefreshToken) {
+                        authTokenStorage.clearTokens();
+                        api.dispatch(expireSession());
+                        return null;
+                    }
+
+                    const response = await getFreshToken(currentRefreshToken);
                     if (response.error) {
-                        // THIS WILL RE TRIGGER THE FETCH_ERROR FOR API IN BASE QUERY, AND USER WILL NOT BE LOGOUT
-                        if (response.error === 'FETCH_ERROR') return state.auth.accessToken;
-                        else throw new Error(response.error); // ELSE REMOVE TOKEN & LOGOUT THE USER
+                        if (response.error !== 'FETCH_ERROR') {
+                            authTokenStorage.clearTokens();
+                            api.dispatch(expireSession());
+                        }
+                        return null;
                     }
 
                     const accessToken = response.data?.accessToken;
                     const refreshToken = response.data?.refreshToken;
-                    if (!accessToken) throw new Error('Invalid token response');
+                    if (!accessToken || !refreshToken) {
+                        authTokenStorage.clearTokens();
+                        api.dispatch(expireSession());
+                        return null;
+                    }
 
-                    localStorage.setItem('accessToken', accessToken);
-                    localStorage.setItem('refreshToken', refreshToken || _refreshToken);
+                    authTokenStorage.setTokens({ accessToken, refreshToken });
                     api.dispatch(
                         setAccRefTokens({
                             accessToken,
-                            refreshToken: refreshToken || _refreshToken,
+                            refreshToken,
                         }),
                     );
                     return accessToken;
-                    // eslint-disable-next-line
-                } catch (err) {
-                    localStorage.removeItem('accessToken');
-                    localStorage.removeItem('refreshToken');
+                } catch {
+                    authTokenStorage.clearTokens();
+                    api.dispatch(expireSession());
                     return null;
                 } finally {
                     isRefreshing = false;
                     refreshPromise = null;
-                    // api.dispatch(stopRefreshing());
                 }
             })();
         }

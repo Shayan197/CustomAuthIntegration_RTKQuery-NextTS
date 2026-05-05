@@ -1,9 +1,10 @@
 'use client';
+
 import React from 'react';
-import { FieldError } from 'react-hook-form';
+import type { FieldError } from 'react-hook-form';
 
 type RootErr = {
-    error?: { message?: string };
+    error?: FieldError | { message?: string };
 };
 
 const RootError = ({ error }: RootErr): React.JSX.Element => {

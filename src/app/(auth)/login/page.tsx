@@ -12,8 +12,10 @@ import Input from '@/components/auth/Input';
 import Redirect from '@/components/common/Redirect';
 import RootError from '@/components/common/RootError';
 import { login } from '@/redux/features/authSlice';
+import { setOTPFlow } from '@/redux/features/otpSlice';
 import { useAppDispatch } from '@/redux/hooks';
 import { useLoginMutation } from '@/redux/services/api/auth/auth';
+import { authFlowStorage, authTokenStorage } from '@/utils/authStorage.util';
 import { schema } from '@/utils/authValidations.util';
 import { getApiErrorMessage } from '@/utils/getApiErrorMessage';
 
@@ -35,40 +37,37 @@ const Login = (): React.JSX.Element => {
         formState: { errors, isSubmitting },
     } = useForm<LoginForm>({ resolver: zodResolver(loginSchema) });
 
-    const [Login, { isLoading }] = useLoginMutation();
+    const [loginRequest, { isLoading }] = useLoginMutation();
 
     const submit: SubmitHandler<LoginForm> = async (data) => {
         try {
-            const response = await Login(data).unwrap();
-            if (response) {
-                toast.success(response.message);
-                localStorage.removeItem('otpEmail');
-                localStorage.setItem('accessToken', response.data?.accessToken);
-                localStorage.setItem('refreshToken', response.data?.refreshToken);
-                dispatch(
-                    login({
-                        accessToken: response.data?.accessToken,
-                        refreshToken: response.data?.refreshToken,
-                    }),
-                );
-                // console.log('Login Success:::::::::::::::::', response);
+            const response = await loginRequest(data).unwrap();
+            const tokens = response.data;
 
-                setTimeout(() => {
-                    router.push('/homepage');
-                }, 2000);
+            if (!tokens?.accessToken || !tokens.refreshToken) {
+                setError('root', {
+                    message: 'Login failed because the server did not return valid tokens.',
+                });
+                return;
             }
-        } catch (error: any) {
-            // console.log('LoginError:::::::::::::::::', error);
+
+            toast.success(response.message ?? 'Logged in successfully');
+            authFlowStorage.clearOtpContext();
+            authFlowStorage.clearPasswordResetEmail();
+            authTokenStorage.setTokens(tokens);
+            dispatch(login(tokens));
+            router.replace('/homepage');
+        } catch (error: unknown) {
             const message = getApiErrorMessage(error);
             if (message.includes('User is not verified')) {
-                localStorage.setItem('otpEmail', data.email);
+                authFlowStorage.setOtpContext(data.email, 'signup');
+                dispatch(setOTPFlow('signup'));
                 toast.error(message);
-                setTimeout(() => {
-                    router.push('/otp-verify');
-                }, 2000);
+                router.push('/otp-verify');
+                return;
             }
             setError('root', {
-                message: getApiErrorMessage(error),
+                message,
             });
         }
     };
@@ -87,6 +86,7 @@ const Login = (): React.JSX.Element => {
                     placeholder="Enter Email"
                     register={register}
                     error={errors.email?.message}
+                    autoComplete="email"
                 />
                 <Input
                     label="Password"
@@ -95,17 +95,18 @@ const Login = (): React.JSX.Element => {
                     placeholder="Enter Password"
                     register={register}
                     error={errors.password?.message}
+                    autoComplete="current-password"
                 />
                 <Button
                     isSubmitting={isSubmitting || isLoading}
-                    loading="Looging in.."
+                    loading="Logging in..."
                     text="Login"
                 />
                 <RootError error={errors.root} />
                 <Redirect text="Don't have an account?" linkText="Signup" linkTo="/signup" />
                 <Redirect
-                    text="Forget your password?"
-                    linkText="forget password"
+                    text="Forgot your password?"
+                    linkText="Forget password"
                     linkTo="/forget-password"
                 />
             </form>

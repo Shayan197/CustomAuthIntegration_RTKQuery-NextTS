@@ -4,7 +4,7 @@ import storage from '@/utils/persistStorage';
 const persistConfig = {
     key: 'root',
     storage,
-    whitelist: ['theme'],
+    whitelist: [],
 };
 
 export default persistConfig;

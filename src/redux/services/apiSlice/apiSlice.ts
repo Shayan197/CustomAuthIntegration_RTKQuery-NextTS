@@ -1,15 +1,11 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
+import type { ApiResponse } from '@/types/auth';
 import { baseQueryWithReauth } from './baseQuery';
 
 // ===========================================================
 //                          Types
 // ===========================================================
-export type ResponseType = {
-    data?: unknown;
-    status: number;
-    message?: string;
-    success: boolean;
-};
+export type ResponseType<T = unknown> = ApiResponse<T>;
 
 // ===========================================================
 //                          Slice

@@ -37,16 +37,16 @@ const UpdatedPassword = (): React.JSX.Element => {
 
     const router = useRouter();
 
-    const [udatePassword, { isLoading }] = useUpdatePasswordMutation();
+    const [updatePassword, { isLoading }] = useUpdatePasswordMutation();
 
     const submit: SubmitHandler<UpdatePasswordForm> = async (data) => {
         try {
-            const response = await udatePassword(data).unwrap();
+            const response = await updatePassword(data).unwrap();
             if (response) {
-                toast.success(response.message);
-                router.push('/homepage');
+                toast.success(response.message ?? 'Password updated successfully');
+                router.replace('/homepage');
             }
-        } catch (error: any) {
+        } catch (error: unknown) {
             setError('root', {
                 message: getApiErrorMessage(error),
             });
@@ -67,6 +67,7 @@ const UpdatedPassword = (): React.JSX.Element => {
                     placeholder="Enter Old Password"
                     register={register}
                     error={errors.oldPassword?.message}
+                    autoComplete="current-password"
                 />
                 <Input
                     label="New Password"
@@ -75,18 +76,20 @@ const UpdatedPassword = (): React.JSX.Element => {
                     placeholder="New Password"
                     register={register}
                     error={errors.newPassword?.message}
+                    autoComplete="new-password"
                 />
                 <Input
                     label="Confirm Password"
                     name="confirmPassword"
-                    type="text"
-                    placeholder="Confirm Passeord"
+                    type="password"
+                    placeholder="Confirm Password"
                     register={register}
                     error={errors.confirmPassword?.message}
+                    autoComplete="new-password"
                 />
                 <Button
                     isSubmitting={isSubmitting || isLoading}
-                    loading="Updating.."
+                    loading="Updating..."
                     text="Update"
                 />
                 <RootError error={errors.root} />

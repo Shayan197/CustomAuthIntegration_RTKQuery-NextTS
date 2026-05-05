@@ -10,7 +10,7 @@ export const Error = ({
     reset: () => void;
 }) => {
     useEffect(() => {
-        console.error(error);
+        globalThis.reportError?.(error);
     }, [error]);
 
     return (

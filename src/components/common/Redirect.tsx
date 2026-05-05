@@ -1,25 +1,21 @@
 'use client';
-import { useRouter } from 'next/navigation';
+
+import Link from 'next/link';
 import React from 'react';
 
-type RootErrors = {
+type RedirectProps = {
     text: string;
     linkText: string;
     linkTo: string;
 };
 
-const Redirect = ({ text, linkText, linkTo }: RootErrors): React.JSX.Element => {
-    const router = useRouter();
-
+const Redirect = ({ text, linkText, linkTo }: RedirectProps): React.JSX.Element => {
     return (
         <p>
             {text}{' '}
-            <span
-                onClick={() => router.push(linkTo)}
-                className="text-customJamni font-semibold cursor-pointer underline"
-            >
+            <Link href={linkTo} className="text-customJamni font-semibold underline">
                 {linkText}
-            </span>
+            </Link>
         </p>
     );
 };
